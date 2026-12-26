@@ -1,8 +1,15 @@
 "use client";
 
-import { useState, useEffect, use } from "react";
+import { useState, useEffect, use, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Check, X, ChevronDown, Ruler } from "lucide-react";
+import {
+  Check,
+  X,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Ruler,
+} from "lucide-react";
 import Navbar from "@/components/navbar";
 import { useCart } from "@/context/cartcontext";
 import ComboOffer from "@/components/comboOffer";
@@ -584,23 +591,19 @@ export default function ProductPage({
     availableColors.length,
   ]);
 
-  if (!product) {
-    return (
-      <div className="min-h-screen bg-brand-bgprimary flex items-center justify-center">
-        <div className="w-3 h-3 bg-brand-sage rounded-full animate-ping" />
-      </div>
-    );
-  }
-
   // ─── ROBUST SMART IMAGE FILTERING ───
-  const allImages = product.images.edges.map((e) => ({
-    url: e.node.url,
-    alt: (e.node.altText || "").toLowerCase(),
-  }));
+  // (Computed before the `!product` early return so the carousel hooks below,
+  // which depend on `images`, can be called unconditionally.)
+  const allImages = product
+    ? product.images.edges.map((e) => ({
+        url: e.node.url,
+        alt: (e.node.altText || "").toLowerCase(),
+      }))
+    : [];
 
   let images = allImages;
 
-  if (selectedColor) {
+  if (product && selectedColor) {
     const label = selectedColor.label.toLowerCase();
     const val = selectedColor.value.toLowerCase();
 
@@ -627,6 +630,39 @@ export default function ProductPage({
     if (matchedImages.length > 0) {
       images = matchedImages;
     }
+  }
+
+  // ─── CAROUSEL NAVIGATION (swipe / arrows / keyboard) ───
+  const touchStartX = useRef<number | null>(null);
+
+  const goToNext = useCallback(() => {
+    if (images.length === 0) return;
+    setActiveIndex((prev) => (prev + 1) % images.length);
+  }, [images.length]);
+
+  const goToPrev = useCallback(() => {
+    if (images.length === 0) return;
+    setActiveIndex((prev) => (prev - 1 + images.length) % images.length);
+  }, [images.length]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (sizeChartOpen) return;
+      const target = e.target as HTMLElement;
+      if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") return;
+      if (e.key === "ArrowRight") goToNext();
+      if (e.key === "ArrowLeft") goToPrev();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [goToNext, goToPrev, sizeChartOpen]);
+
+  if (!product) {
+    return (
+      <div className="min-h-screen bg-brand-bgprimary flex items-center justify-center">
+        <div className="w-3 h-3 bg-brand-sage rounded-full animate-ping" />
+      </div>
+    );
   }
 
   const safeIndex = Math.min(activeIndex, Math.max(0, images.length - 1));
@@ -762,12 +798,13 @@ export default function ProductPage({
         <div className="max-w-[1600px] mx-auto w-full flex flex-col lg:flex-row min-h-[85vh]">
           {/* ── LEFT: Image Gallery ─────────────────────────────────────── */}
           <div className="w-full lg:w-[60%] flex flex-col md:flex-row gap-4 p-6 lg:p-12">
+            {/* Desktop vertical thumbnails */}
             <div className="hidden md:flex flex-col gap-3 overflow-y-auto max-h-[85vh] hide-scrollbar pb-2 pr-2">
               {images.map((img, i) => (
                 <button
                   key={i}
                   onMouseEnter={() => setActiveIndex(i)}
-                  className={`relative w-[90px] aspect-[3/4] shrink-0 overflow-hidden rounded-lg border transition-all duration-300 cursor-pointer ${
+                  className={`relative w-[90px] aspect-[1364/2048] shrink-0 overflow-hidden rounded-lg border transition-all duration-300 cursor-pointer ${
                     i === safeIndex
                       ? "border-brand-sage opacity-100 ring-1 ring-brand-sage"
                       : "border-transparent opacity-55 hover:opacity-100"
@@ -784,7 +821,20 @@ export default function ProductPage({
               ))}
             </div>
 
-            <div className="relative w-full aspect-[3/4] overflow-hidden">
+            {/* Main image — matches the 1364×2048 source ratio, swipeable + arrow nav */}
+            <div
+              className="relative w-full aspect-[1364/2048] overflow-hidden rounded-xl border border-brand-borderlight shadow-sm select-none"
+              onTouchStart={(e) => {
+                touchStartX.current = e.touches[0].clientX;
+              }}
+              onTouchEnd={(e) => {
+                if (touchStartX.current === null) return;
+                const deltaX = e.changedTouches[0].clientX - touchStartX.current;
+                if (deltaX < -40) goToNext();
+                else if (deltaX > 40) goToPrev();
+                touchStartX.current = null;
+              }}
+            >
               <AnimatePresence mode="wait">
                 <motion.div
                   key={`${selectedColor?.value || "nocolor"}-${safeIndex}`}
@@ -803,14 +853,47 @@ export default function ProductPage({
                   />
                 </motion.div>
               </AnimatePresence>
+
+              {images.length > 1 && (
+                <>
+                  <button
+                    onClick={goToPrev}
+                    aria-label="Previous image"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-brand-bgprimary/80 backdrop-blur-sm border border-brand-borderlight flex items-center justify-center hover:bg-brand-bgprimary transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft size={18} className="text-brand-ink" />
+                  </button>
+                  <button
+                    onClick={goToNext}
+                    aria-label="Next image"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-brand-bgprimary/80 backdrop-blur-sm border border-brand-borderlight flex items-center justify-center hover:bg-brand-bgprimary transition-colors cursor-pointer"
+                  >
+                    <ChevronRight size={18} className="text-brand-ink" />
+                  </button>
+
+                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex gap-1.5">
+                    {images.map((_, i) => (
+                      <button
+                        key={i}
+                        onClick={() => setActiveIndex(i)}
+                        aria-label={`Go to image ${i + 1}`}
+                        className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                          i === safeIndex ? "w-5 bg-white" : "w-1.5 bg-white/50"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
 
+            {/* Mobile horizontal thumbnails */}
             <div className="flex md:hidden gap-3 mt-2 overflow-x-auto hide-scrollbar pb-2">
               {images.map((img, i) => (
                 <button
                   key={i}
                   onClick={() => setActiveIndex(i)}
-                  className={`relative w-[72px] aspect-[3/4] shrink-0 overflow-hidden rounded-lg border transition-all duration-300 cursor-pointer ${
+                  className={`relative w-[72px] aspect-[1364/2048] shrink-0 overflow-hidden rounded-lg border transition-all duration-300 cursor-pointer ${
                     i === safeIndex
                       ? "border-brand-sage opacity-100"
                       : "border-transparent opacity-55 hover:opacity-100"
