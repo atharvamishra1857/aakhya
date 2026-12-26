@@ -131,8 +131,8 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-8">
-            {products.slice(0, 3).map((item) => (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 md:grid-cols-3 gap-8">
+            {products.slice(0, 4).map((item) => (
               <Link href={`/product/${item.node.handle}`} key={item.node.id}>
                 <div className="group relative bg-brand-bgprimary border border-brand-borderlight rounded-xl overflow-hidden shadow-[0_2px_12px_rgba(44,37,32,0.06)] hover:-translate-y-1 transition-all duration-300">
                   {/* Parent has 'relative' here, which is perfect for fill */}
