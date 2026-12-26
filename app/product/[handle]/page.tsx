@@ -183,6 +183,19 @@ const CALYX_DETAILED_CHART = [
   },
 ];
 
+const Gul_The_Floral_Edit = [
+  ["Chest", "35", "37", "39"],
+  ["Neck Depth", "6", "6", "6"],
+  ["Waist", "29.5", "31.5", "33.5"],
+  ["Shoulder", "13", "13.5", "14"],
+  ["Top Length", "27", "27", "27"],
+  ["Sleeve Length", "22.5", "23", "23.5"],
+  ["Sleeve Opening", "10", "10.5", "11"],
+  ["Back Depth", "7", "7", "7"],
+  ["Hip Circumference", "41", "43", "45"],
+  ["Armhole Circumference", "17", "18", "19"],
+];
+
 // ─── Sub-components ───────────────────────────────────────────────────────────
 function SizeChartModal({
   onClose,
@@ -192,6 +205,9 @@ function SizeChartModal({
   productHandle: string;
 }) {
   const isCalyx = productHandle === "calyx";
+  // NOTE: update this if the actual Shopify handle (URL slug) for
+  // "Gul - The Floral Edit" turns out to be different.
+  const isGul = productHandle === "gul-the-floral-edit";
 
   return (
     <AnimatePresence>
@@ -218,6 +234,7 @@ function SizeChartModal({
               <Ruler size={16} className="text-brand-sage" strokeWidth={1.5} />
               <h3 className="font-display text-xl text-brand-ink">
                 Size Guide {isCalyx && "— Calyx"}
+                {isGul && "— Gul, The Floral Edit"}
               </h3>
             </div>
             <button
@@ -274,6 +291,36 @@ function SizeChartModal({
                       <td className="px-4 py-2.5 text-brand-ink">{row.L}</td>
                       <td className="px-4 py-2.5 text-brand-ink">{row.XL}</td>
                       <td className="px-4 py-2.5 text-brand-gray">{row.tol}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : isGul ? (
+              <table className="w-full text-left font-body text-[13px]">
+                <thead>
+                  <tr className="bg-brand-bgsecondary">
+                    {["Measurement", "S", "M", "L"].map((h) => (
+                      <th
+                        key={h}
+                        className="px-4 py-3 text-[10px] tracking-widest uppercase text-brand-gray font-normal"
+                      >
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {Gul_The_Floral_Edit.map((row, i) => (
+                    <tr
+                      key={row[0]}
+                      className={`border-t border-brand-borderlight ${i % 2 === 0 ? "" : "bg-brand-bgsecondary/40"}`}
+                    >
+                      <td className="px-4 py-3 text-brand-sage font-medium">
+                        {row[0]}
+                      </td>
+                      <td className="px-4 py-3 text-brand-ink">{row[1]}</td>
+                      <td className="px-4 py-3 text-brand-ink">{row[2]}</td>
+                      <td className="px-4 py-3 text-brand-ink">{row[3]}</td>
                     </tr>
                   ))}
                 </tbody>
