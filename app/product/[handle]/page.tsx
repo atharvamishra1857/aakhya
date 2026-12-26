@@ -784,7 +784,7 @@ export default function ProductPage({
               ))}
             </div>
 
-            <div className="relative w-full aspect-[3/4] bg-brand-bgsecondary overflow-hidden rounded-xl border border-brand-borderlight shadow-sm">
+            <div className="relative w-full aspect-[3/4] overflow-hidden">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={`${selectedColor?.value || "nocolor"}-${safeIndex}`}
@@ -799,7 +799,7 @@ export default function ProductPage({
                     alt={product.title}
                     fill
                     priority
-                    className="object-contain object-center p-2"
+                    className="object-cover object-center"
                   />
                 </motion.div>
               </AnimatePresence>
