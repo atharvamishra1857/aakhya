@@ -1,12 +1,10 @@
 "use client";
 
-import {
-  getProductsInCollection,
-  ShopifyProductNode,
-} from "@/lib/shopify";
+import { getProductsInCollection, ShopifyProductNode } from "@/lib/shopify";
 import Link from "next/link";
 import { Scissors, Package, Shirt } from "lucide-react";
 import { useEffect, useState } from "react";
+import LogoIntro from "@/components/logo-intro";
 import Navbar from "@/components/navbar";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -34,8 +32,8 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-  console.log("|" + process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN + "|");
-}, []);
+    console.log("|" + process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN + "|");
+  }, []);
 
   // --- THE FIXED GSAP LOGIC ---
   useEffect(() => {
@@ -64,21 +62,22 @@ export default function Home() {
     return () => ctx.revert();
   }, [isLoading]);
 
-
   return (
     <div className="bg-brand-bgprimary text-brand-ink flex flex-col">
+      <LogoIntro />
       <Navbar isHome={true} />
 
       {/* ---------------- SECTION 1: HERO ---------------- */}
-      <section className="relative h-[90vh] flex items-center px-6 md:px-16">
+      <section className="relative h-[90vh] flex items-center px-6 md:px-16 overflow-hidden">
         <Image
-          src="/hero-bg.png"
-          alt="Rose pink vest"
-          className="absolute inset-0 object-cover"
-          fill // Added fill instead of strict width/height
-          priority // Tells Next.js to load this immediately for better performance
+          src="/hero-poster.jpg"
+          alt="Aakhya design desk"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover hero-zoom"
         />
-        <div className="absolute inset-0 bg-gradient-to-l from-transparent to-black/40 z-[1]" />
+        <div className="absolute inset-0 z-[1] bg-black/45 md:bg-transparent md:bg-gradient-to-r md:from-black/70 md:via-black/35 md:to-transparent" />
 
         <div className="relative max-w-2xl space-y-6 text-brand-ivory reveal z-10">
           <h1 className="text-5xl md:text-7xl font-display italic leading-[1.1]">

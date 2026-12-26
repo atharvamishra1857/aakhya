@@ -718,3 +718,7 @@
   }
 }
 
+@keyframes hero-zoom { to { transform: scale(1.08); } }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-zoom { animation: hero-zoom 16s ease-in-out infinite alternate; will-change: transform; }
+}
