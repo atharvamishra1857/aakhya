@@ -9,6 +9,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Ruler,
+  Truck,
+  RotateCcw,
+  ShieldCheck,
 } from "lucide-react";
 import Navbar from "@/components/navbar";
 import { useCart } from "@/context/cartcontext";
@@ -447,7 +450,12 @@ export default function ProductPage({
   const [comboProduct, setComboProduct] = useState<ShopifyProduct | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [cartState, setCartState] = useState<CartState>("idle");
-  const [openAccordion, setOpenAccordion] = useState<AccordionKey | null>(null);
+  // Open the first section by default so the page doesn't read as empty —
+  // previously every accordion started collapsed and all of this information
+  // was hidden until a visitor happened to click.
+  const [openAccordion, setOpenAccordion] = useState<AccordionKey | null>(
+    "fabric",
+  );
   const [sizeChartOpen, setSizeChartOpen] = useState(false);
 
   // ─── DYNAMIC INVENTORY STATES ───
@@ -669,7 +677,6 @@ export default function ProductPage({
   const mainImage =
     images[safeIndex]?.url ??
     "https://images.unsplash.com/photo-1596455607563-ad6193f76b17";
-  const price = product.priceRange.minVariantPrice.amount;
 
   const handleColorSelect = (color: { label: string; value: string }) => {
     setSelectedColor(color);
@@ -683,6 +690,26 @@ export default function ProductPage({
   const isSelectedVariantAvailable =
     (selectedVariant as any)?.availableForSale ?? true;
 
+  // ── SMART PRICING LOGIC ───
+  // Moved above handleAddToCart (was previously declared near the bottom of
+  // the component, after the function that needed it) so the *selected
+  // variant's* price is what gets charged and shown — see note below.
+  const activeVariant =
+    product.variants.edges.find(({ node }) => node.id === selectedVariantId)
+      ?.node || product.variants.edges[0].node;
+
+  const currentPrice = Number(activeVariant.price.amount);
+  const compareAtPrice = activeVariant.compareAtPrice
+    ? Number(activeVariant.compareAtPrice.amount)
+    : null;
+
+  let discountPercentage = 0;
+  if (compareAtPrice && compareAtPrice > currentPrice) {
+    discountPercentage = Math.round(
+      ((compareAtPrice - currentPrice) / compareAtPrice) * 100,
+    );
+  }
+
   const handleAddToCart = () => {
     if (cartState !== "idle" || !selectedVariantId) return;
     if (!isSelectedVariantAvailable) return; // hard guard
@@ -692,7 +719,13 @@ export default function ProductPage({
     addToCart({
       id: selectedVariantId,
       title: product.title,
-      price: Number(price),
+      // Was previously the product's overall minimum variant price
+      // (product.priceRange.minVariantPrice), not the price of the variant
+      // actually selected. On a product where sizes/colors are priced
+      // differently, that meant the cart could silently charge a different
+      // amount than what was shown on the button. Now uses the selected
+      // variant's real price, matching what's displayed.
+      price: currentPrice,
       image: mainImage,
       handle: product.handle,
       variantTitle:
@@ -765,23 +798,6 @@ export default function ProductPage({
       content: ["Dispatched within 3–5 business days"],
     },
   ];
-
-  // ── SMART PRICING LOGIC ───
-  const activeVariant =
-    product.variants.edges.find(({ node }) => node.id === selectedVariantId)
-      ?.node || product.variants.edges[0].node;
-
-  const currentPrice = Number(activeVariant.price.amount);
-  const compareAtPrice = activeVariant.compareAtPrice
-    ? Number(activeVariant.compareAtPrice.amount)
-    : null;
-
-  let discountPercentage = 0;
-  if (compareAtPrice && compareAtPrice > currentPrice) {
-    discountPercentage = Math.round(
-      ((compareAtPrice - currentPrice) / compareAtPrice) * 100,
-    );
-  }
 
   return (
     <div className="min-h-screen bg-brand-bgprimary text-brand-ink font-body flex flex-col pt-24 text-left">
@@ -919,13 +935,13 @@ export default function ProductPage({
 
               <div className="mb-6 flex items-center gap-3">
                 <span className="font-body text-xl tracking-wide text-brand-ink">
-                  ₹ {currentPrice.toLocaleString()}
+                  ₹{currentPrice.toLocaleString()}
                 </span>
 
                 {compareAtPrice && compareAtPrice > currentPrice && (
                   <>
                     <span className="font-body text-[15px] text-brand-gray line-through">
-                      ₹ {compareAtPrice.toLocaleString()}
+                      ₹{compareAtPrice.toLocaleString()}
                     </span>
                     <span className="font-body text-[11px] font-medium tracking-wider uppercase bg-brand-rose/10 text-brand-rose px-2.5 py-1 rounded-sm border border-brand-rose/20">
                       {discountPercentage}% Off
@@ -1075,7 +1091,7 @@ export default function ProductPage({
                 </div>
               )}
 
-              <div className="mb-10">
+              <div className="mb-6">
                 <button
                   onClick={handleAddToCart}
                   disabled={cartState !== "idle" || !isSelectedVariantAvailable}
@@ -1101,7 +1117,7 @@ export default function ProductPage({
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                       >
-                        Add to Bag — ₹{Number(price).toLocaleString()}
+                        Add to Bag — ₹{currentPrice.toLocaleString()}
                       </motion.span>
                     ) : cartState === "adding" ? (
                       <motion.div
@@ -1130,6 +1146,30 @@ export default function ProductPage({
                     )}
                   </AnimatePresence>
                 </button>
+              </div>
+
+              {/* Trust / delivery strip — the kind of reassurance a shopper
+                  gets instantly on a marketplace listing but had no way to
+                  see here without opening the "Shipping & Returns" accordion. */}
+              <div className="mb-10 grid grid-cols-3 gap-3 text-center">
+                <div className="flex flex-col items-center gap-1.5 py-3 px-2 rounded-lg bg-brand-bgsecondary/50">
+                  <Truck size={16} className="text-brand-sage" strokeWidth={1.5} />
+                  <span className="font-body text-[10px] tracking-wide text-brand-gray leading-tight">
+                    Dispatched in 3–5 days
+                  </span>
+                </div>
+                <div className="flex flex-col items-center gap-1.5 py-3 px-2 rounded-lg bg-brand-bgsecondary/50">
+                  <RotateCcw size={16} className="text-brand-sage" strokeWidth={1.5} />
+                  <span className="font-body text-[10px] tracking-wide text-brand-gray leading-tight">
+                    Easy returns
+                  </span>
+                </div>
+                <div className="flex flex-col items-center gap-1.5 py-3 px-2 rounded-lg bg-brand-bgsecondary/50">
+                  <ShieldCheck size={16} className="text-brand-sage" strokeWidth={1.5} />
+                  <span className="font-body text-[10px] tracking-wide text-brand-gray leading-tight">
+                    Secure checkout
+                  </span>
+                </div>
               </div>
 
               <div className="border-t border-brand-borderlight">
