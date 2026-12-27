@@ -570,7 +570,7 @@ export async function getProduct(
           references(first: 10) { edges { node { ... on Metaobject { handle fields { key value } } } } }
         }
         careCustom: metafield(namespace: "custom", key: "care_instructions") { value }
-        careShopify: metafield(namespace: "shopify", key: "care_instructions") { 
+        careShopify: metafield(namespace: "shopify", key: "care-instructions") { 
           value 
           references(first: 10) { edges { node { ... on Metaobject { handle fields { key value } } } } }
         }
