@@ -839,7 +839,7 @@ export default function ProductPage({
 
             {/* Main image — matches the 1364×2048 source ratio, swipeable + arrow nav */}
             <div
-              className="relative w-full aspect-[1364/2048] overflow-hidden rounded-xl border border-brand-borderlight shadow-sm select-none"
+              className="relative w-full aspect-[1364/2048] md:w-auto md:h-[72vh] md:max-h-[760px] mx-auto overflow-hidden rounded-xl border border-brand-borderlight shadow-sm select-none"
               onTouchStart={(e) => {
                 touchStartX.current = e.touches[0].clientX;
               }}
